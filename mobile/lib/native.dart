@@ -1,28 +1,3 @@
-import 'dart:io';
-import 'dart:convert';
-import 'package:http/io_client.dart';
+import 'package:http/http.dart' as http;
 
-IOClient makeClient() {
-  final ctx = SecurityContext(withTrustedRoots: false);
-  ctx.setTrustedCertificatesBytes(utf8.encode('''-----BEGIN CERTIFICATE-----
-MIIDJTCCAg2gAwIBAgIUWN+lcN4v18b/OadHJjWePCwz97MwDQYJKoZIhvcNAQEL
-BQAwFDESMBAGA1UEAwwJbG9jYWxob3N0MB4XDTI2MTIxOTA1MzEyMloXDTI3MDMx
-OTA1MzEyMlowFDESMBAGA1UEAwwJbG9jYWxob3N0MIIBIjANBgkqhkiG9w0BAQEF
-AAOCAQ8AMIIBCgKCAQEAsX17737lDQ7tPoTILNpBOf4JXlZU/8146WMx3rtIJlIw
-qAYQXNQu2GXW0pyjWVZZVCTBJuRo7wNYTV215w64CminiPmKRqzArg88ilyfYpo9
-cK1IKTeCRW/PlfMMXUdShsYTX2/dRCOTOYJ9PT0FjUAlJNZU+t+yFaU3jnWrsG++
-6h/ATEToZLgjDaoCRYOiA0Bepb/ypmQTaBBtjn7HZ/uKcdx2ZHRRIIk8QWGpSIZl
-9x3DS4h6PmqN24yK+tOkZvgO3ZZtRk/2XD9/BvbU5Nhumn79wEO5esVV/eHJefHA
-7prvyxx3NuLMbUq1g1cZ2Wh/YiAvZUMDV1Z1a5vanwIDAQABo28wbTAdBgNVHQ4E
-FgQUPPL1P092pq5GtEbXENKs/UK86EAwHwYDVR0jBBgwFoAUPPL1P092pq5GtEbX
-ENKs/UK86EAwDwYDVR0TAQH/BAUwAwEB/zAaBgNVHREEEzARgglsb2NhbGhvc3SH
-BH8AAAEwDQYJKoZIhvcNAQELBQADggEBAG6rCM8Eary+v5+E5uS+28gIZTxQTgs+
-rKTPfRpFtqGPBuazOsyPc621lgR8E3WEklTKt5z2rzqwZm9wf0EQrPZx80ntxGKo
-a2zIYCyjcTyUxerN2rxnd4PVYNWPk0mZX2PDxDVFKu+0o1dHPD6pzG3RBO3S/4sY
-XIjHqdDsg6BL3IM+DNyB4qeNlJBLKUh2MRfLxIHscAHOxjw4s9flH4ER5olFLxhG
-3pU50CbPYBWDsbNhoWYY8Jzp2Vh/munbad2W2BjEouSUn/+cvmBLXJwY3D1++Mad
-yACKUNfB0TIZKWnxLz/Gn4dJ8Oeh/lysotuRhDVmieyTfGuwcIAPnyE=
------END CERTIFICATE-----
-'''));
-  return IOClient(HttpClient(context: ctx));
-}
+http.Client makeClient() => http.Client();

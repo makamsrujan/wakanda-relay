@@ -73,7 +73,9 @@ The Dockerfile builds Flutter Web and serves it with FastAPI. Render sets `PORT`
 
 ## Android prototype
 
-Install the debug APK with `adb install -r wakanda-relay.apk` and use `adb reverse tcp:8443 tcp:8443` to connect the device to the laptop backend. The Android build trusts the local demo server's public certificate and defaults to localhost, so the existing APK does not automatically connect to the Render URL. To connect to another backend, configure the URL and trust appropriate certificates, then rebuild and test. The debug APK was tested on an Android 35 emulator; it is not a signed production release.
+The Android debug APK connects directly to `https://wakanda-relay.onrender.com` over HTTPS using the device's system certificate authorities. It requires internet access and has no login. Install it using `adb install -r wakanda-relay.apk` or transfer it to an Android device and install it there. Since the public simulation is shared, use synthetic messages only.
+
+To rebuild, install Flutter and the Android SDK, then run `flutter build apk --debug` from `mobile`. Override the native backend at build time with `--dart-define=API_URL=https://your-server.example`. A locally generated self-signed certificate is not trusted by default. The debug APK is for demonstration and is not a signed production release.
 
 ## Tests
 

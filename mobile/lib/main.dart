@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 
 const api = String.fromEnvironment(
   'API_URL',
-  defaultValue: kIsWeb ? '' : 'https://127.0.0.1:8443',
+  defaultValue: kIsWeb ? '' : 'https://wakanda-relay.onrender.com',
 );
 const worlds = ['Wakanda', 'Stark', 'Sanctuary', 'Nexus', 'Asgard'];
 void main() => runApp(
