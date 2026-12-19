@@ -2,13 +2,13 @@
 
 Wakanda Relay is an emergency messaging proof of concept for Wakanda Protocol — The Broken Signal. It simulates five interconnected universes and shows how a communication service can detect abnormal links, choose alternative routes, queue messages during a blackout, and retry them when connectivity returns.
 
-**Live demo:** https://wakanda-relay.onrender.com. The demo requires the shared operator credentials configured in Render. Do not commit credentials or keys to this repository.
+**Live demo:** https://wakanda-relay.onrender.com. The public demo requires no login. All visitors share the same simulation and can read messages and change its state. Use synthetic data only. Do not commit keys to this repository.
 
 The universes, link conditions and transmission between simulated nodes are fictional. The mobile and web clients, backend API, model, routing logic, storage and acknowledgement flow are functional prototype components. This service is not a production emergency network.
 
 ## End-to-end workflow
 
-1. An operator signs in and opens the Network view. The dashboard polls simulated latency, packet loss and availability approximately every two seconds while connected.
+1. A visitor opens the Network view. The dashboard polls simulated latency, packet loss and availability approximately every two seconds while connected.
 2. The Sender selects a source, destination, priority and message. The backend assigns an ID, encrypts the message body and stores the record in SQLite.
 3. An Isolation Forest flags unusual simulated link metrics. The graph routing service excludes offline links and applies a penalty to anomalous links before selecting the lowest-cost available route.
 4. If a route exists, the application simulates arrival in the destination inbox and displays the path, decision explanation and attempt count. The animation illustrates that path.
@@ -22,12 +22,12 @@ The message ID remains the same during a retry. Message arrival is simulated imm
 | Layer | Technology | Role |
 | --- | --- | --- |
 | Mobile and web | Flutter, Dart | Responsive network dashboard, sender and receiver views, route animation, and Android client |
-| API | Python, FastAPI, Uvicorn | Authentication, network simulation, message operations, retry and static web hosting |
+| API | Python, FastAPI, Uvicorn | Network simulation, message operations, retry and static web hosting |
 | AI/ML | scikit-learn Isolation Forest | Flags unusual latency and packet-loss observations |
 | Data analytics | Python | Generates simulated telemetry, evaluates link costs and displays charts and delivery counts |
 | Routing | NetworkX | Finds a lowest-cost path through available simulated links |
 | Storage | SQLite | Stores messages, status, attempts and simulation state |
-| Security | HTTPS, HTTP Basic authentication, Fernet | Protects transport and encrypts message bodies at rest |
+| Security | HTTPS, Fernet | Protects transport and encrypts message bodies at rest |
 | Hosting | Docker and Render | Builds Flutter Web and runs the Python service |
 
 These components demonstrate the team's registered AI/ML, mobile application development, and data analytics technologies. The prototype does not require or claim a distributed big-data platform.
@@ -61,19 +61,19 @@ The Round 3 surprise crisis must be implemented and demonstrated when its actual
 
 ## Security and limitations
 
-Render terminates HTTPS. The application uses a single operator account and a shared password, not individual accounts or end-to-end encryption. The server can read message content. Fernet provides authenticated encryption for stored message bodies; message metadata is not encrypted. The integrity demonstration alters a temporary copy of ciphertext and leaves the original unchanged.
+Render terminates HTTPS. The public application has no authentication or separate accounts. Anyone can read and modify the shared simulation. It does not provide end-to-end encryption. The server can read message content. Fernet provides authenticated encryption for stored message bodies; message metadata is not encrypted. The integrity demonstration alters a temporary copy of ciphertext and leaves the original unchanged.
 
-The free Render instance can sleep after inactivity and can lose SQLite data when it restarts or redeploys. The environment variables `WAKANDA_PASSWORD` and `WAKANDA_ENCRYPTION_SECRET` provide stable credentials and key material for the hosted service. Keep them private and retain the encryption secret for any persistent database. Durable storage requires an appropriate persistent disk or external database and plan. Do not use real emergency or sensitive data in this demonstration.
+The free Render instance can sleep after inactivity and can lose SQLite data when it restarts or redeploys. The environment variables `WAKANDA_ENCRYPTION_SECRET` provides stable key material for the hosted service. Keep them private and retain the encryption secret for any persistent database. Durable storage requires an appropriate persistent disk or external database and plan. Do not use real emergency or sensitive data in this demonstration.
 
 ## Run locally
 
-Requires Python 3.11+, Flutter and OpenSSL. Install backend dependencies with `python3 -m pip install -r backend/requirements.txt`, then run `./run.sh` and open https://127.0.0.1:8443. The local certificate is self-signed. Sign in as `operator` using the generated password in `backend/.relay/password`. Keep `backend/.relay` private and retain its encryption key. Set `WAKANDA_DB` to a fresh path for a clean rehearsal.
+Requires Python 3.11+, Flutter and OpenSSL. Install backend dependencies with `python3 -m pip install -r backend/requirements.txt`, then run `./run.sh` and open https://127.0.0.1:8443. The local certificate is self-signed. Keep `backend/.relay` private and retain its encryption key. Set `WAKANDA_DB` to a fresh path for a clean rehearsal.
 
-The Dockerfile builds Flutter Web and serves it with FastAPI. Render sets `PORT`; its deployment should configure `WAKANDA_PASSWORD` and `WAKANDA_ENCRYPTION_SECRET` as secret environment variables. Configure persistent storage separately if message retention is needed.
+The Dockerfile builds Flutter Web and serves it with FastAPI. Render sets `PORT`; its deployment should configure `WAKANDA_ENCRYPTION_SECRET` as a secret environment variable. Configure persistent storage separately if message retention is needed.
 
 ## Android prototype
 
-Install the debug APK with `adb install -r wakanda-relay.apk` and use `adb reverse tcp:8443 tcp:8443` to connect the device to the laptop backend. Enter the operator password in the app. The Android build trusts the local demo server's public certificate and defaults to localhost, so the existing APK does not automatically connect to the Render URL. To connect to another backend, configure the URL and trust appropriate certificates, then rebuild and test. The debug APK was tested on an Android 35 emulator; it is not a signed production release.
+Install the debug APK with `adb install -r wakanda-relay.apk` and use `adb reverse tcp:8443 tcp:8443` to connect the device to the laptop backend. The Android build trusts the local demo server's public certificate and defaults to localhost, so the existing APK does not automatically connect to the Render URL. To connect to another backend, configure the URL and trust appropriate certificates, then rebuild and test. The debug APK was tested on an Android 35 emulator; it is not a signed production release.
 
 ## Tests
 

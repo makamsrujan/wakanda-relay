@@ -7,12 +7,12 @@ from fastapi.testclient import TestClient
 
 TEMP = tempfile.TemporaryDirectory()
 os.environ["WAKANDA_DB"] = str(Path(TEMP.name) / "test.db")
-from main import app,expected,connect  # noqa: E402
+from main import app,connect  # noqa: E402
 
 
 class MessageFlowTest(unittest.TestCase):
     def test_send_receive_acknowledge_and_persist(self):
-        with TestClient(app,headers={"Authorization":expected}) as client:
+        with TestClient(app) as client:
             response = client.post("/messages", json={"source": "Wakanda", "destination": "Sanctuary", "priority": "critical", "body": "Medical supplies needed"})
             self.assertEqual(response.status_code, 201)
             message = response.json()
@@ -22,11 +22,11 @@ class MessageFlowTest(unittest.TestCase):
             ack = client.post(f"/messages/{message['id']}/acknowledge").json()
             self.assertEqual(ack["status"], "delivered")
             self.assertEqual(client.post(f"/messages/{message['id']}/acknowledge").json()["acknowledged_at"], ack["acknowledged_at"])
-        with TestClient(app,headers={"Authorization":expected}) as client:
+        with TestClient(app) as client:
             self.assertEqual(client.get("/messages").json()[0]["status"], "delivered")
 
     def test_validation_and_missing_message(self):
-        with TestClient(app,headers={"Authorization":expected}) as client:
+        with TestClient(app) as client:
             for payload in [
                 {"source": "Wakanda", "destination": "Wakanda", "body": "hello"},
                 {"source": "Wakanda", "destination": "Sanctuary", "body": "   "},
@@ -41,13 +41,13 @@ class MessageFlowTest(unittest.TestCase):
 class Routing(unittest.TestCase):
     def test_auth(self):
         with TestClient(app) as c:
-            self.assertEqual(c.get('/network').status_code,401)
-            self.assertEqual(c.post('/network/Blackout').status_code,401)
+            self.assertEqual(c.get('/network').status_code,200)
+            self.assertEqual(c.post('/network/Blackout', headers={'Origin':'https://untrusted.example'}).status_code,403)
         with connect() as db:
             self.assertNotIn(b'Medical supplies',db.execute('SELECT body FROM messages').fetchone()[0])
 
     def test_scenarios(self):
-        with TestClient(app,headers={"Authorization":expected}) as c:
+        with TestClient(app) as c:
             for mode,via in [('Normal','Stark'),('Interference','Nexus'),('Link down','Nexus'),('Blackout',None)]:
                 c.post('/network/'+mode)
                 m=c.post('/messages',json=dict(source='Wakanda',destination='Sanctuary',body='SOS')).json()
