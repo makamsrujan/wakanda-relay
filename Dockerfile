@@ -6,6 +6,7 @@ WORKDIR /app/mobile
 COPY mobile/pubspec.yaml mobile/pubspec.lock ./
 RUN flutter pub get
 COPY mobile/lib ./lib
+COPY mobile/assets ./assets
 COPY mobile/web ./web
 RUN flutter build web --release --no-web-resources-cdn
 FROM python:3.12-slim

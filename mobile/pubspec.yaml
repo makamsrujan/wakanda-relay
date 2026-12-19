@@ -10,3 +10,5 @@ dependencies:
   http: ^1.2.0
 flutter:
   uses-material-design: true
+  assets:
+    - assets/doomsday.jpg
