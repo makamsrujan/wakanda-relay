@@ -382,7 +382,10 @@ class _RelayState extends State<Relay> with SingleTickerProviderStateMixin {
             ? null
             : NavigationBar(
                 selectedIndex: section,
-                onDestinationSelected: (i) => setState(() => section = i),
+                onDestinationSelected: (i) {
+                  setState(() => section = i);
+                  if (i == 0 && history.isNotEmpty) pulse.forward(from: 0);
+                },
                 destinations: const [
                     NavigationDestination(
                         icon: Icon(Icons.hub_outlined), label: 'Network'),

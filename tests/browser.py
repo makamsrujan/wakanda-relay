@@ -21,10 +21,15 @@ with sync_playwright() as pw:
   p.mouse.move(500,300);p.mouse.wheel(0,-4000);p.wait_for_timeout(400)
   p.mouse.click(x,133);p.wait_for_timeout(800)
   p.locator('textarea').first.click()
+  p.wait_for_timeout(550)
   p.keyboard.press('Meta+a')
-  p.keyboard.type(['Evacuate sector 8','Signal fading','Switch to backup','Rescue team isolated'][i])
+  p.wait_for_timeout(150)
+  message=['Evacuate sector 8','Signal fading','Switch to backup','Rescue team isolated'][i]
+  p.keyboard.type(message,delay=65)
+  p.wait_for_timeout(450)
   with p.expect_response(lambda r:r.url.endswith('/messages')) as sent:click('Send message')
   m=sent.value.json()
+  assert m['body']==message, m['body']
   print(i,m['route'],m['status'],m['reason'])
   assert m['route']==[['Wakanda','Stark','Sanctuary'],['Wakanda','Nexus','Sanctuary'],['Wakanda','Nexus','Sanctuary'],[]][i]
   if i==3:
