@@ -1,7 +1,7 @@
 FROM debian:bookworm-slim AS flutter
 RUN apt-get update && apt-get install -y --no-install-recommends git curl unzip xz-utils zip ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN git clone --depth 1 --branch 3.50.3 https://github.com/flutter/flutter.git /opt/flutter
-ENV PATH="/opt/flutter/bin:${PATH}"
+ENV PATH="/opt/flutter/bin:${PATH}" TAR_OPTIONS="--no-same-owner"
 WORKDIR /app/mobile
 COPY mobile/pubspec.yaml mobile/pubspec.lock ./
 RUN flutter pub get
