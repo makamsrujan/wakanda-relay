@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+*.db
+.dart_tool/
+build/
+.flutter-plugins*
+.flutter-sdk/
+.deps/
+.pub-cache/
+*.log

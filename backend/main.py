@@ -1,0 +1,179 @@
+"""Wakanda Relay milestone 1: persistent simulated emergency messages."""
+import os
+import sqlite3
+from contextlib import asynccontextmanager, contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Literal
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field, field_validator
+
+DATABASE = Path(os.environ.get("WAKANDA_DB", Path(__file__).parent / "wakanda.db"))
+UNIVERSES = ("Wakanda", "Stark", "Sanctuary", "Nexus", "Asgard")
+
+
+@contextmanager
+def connect():
+    connection = sqlite3.connect(DATABASE, timeout=5)
+    connection.row_factory = sqlite3.Row
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    DATABASE.parent.mkdir(parents=True, exist_ok=True)
+    with connect() as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS messages (
+            id TEXT PRIMARY KEY, source TEXT NOT NULL, destination TEXT NOT NULL,
+            priority TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL,
+            created_at TEXT NOT NULL, acknowledged_at TEXT
+        )""")
+        columns={r[1] for r in db.execute('PRAGMA table_info(messages)')}
+        if 'route' not in columns:
+            db.execute("ALTER TABLE messages ADD COLUMN route TEXT DEFAULT '[]'")
+            db.execute('ALTER TABLE messages ADD COLUMN attempts INTEGER DEFAULT 0')
+        db.execute('CREATE TABLE IF NOT EXISTS simulation(mode TEXT)')
+        db.execute("INSERT INTO simulation SELECT 'Normal' WHERE NOT EXISTS(SELECT 1 FROM simulation)")
+    yield
+
+
+app = FastAPI(title="Wakanda Relay", version="0.1.0", lifespan=lifespan)
+# Development prototype: narrow origins and add authentication before deployment.
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
+
+
+class MessageCreate(BaseModel):
+    source: str
+    destination: str
+    priority: Literal["normal", "high", "critical"] = "normal"
+    body: str = Field(min_length=1, max_length=1000)
+
+    @field_validator("source", "destination")
+    @classmethod
+    def universe_known(cls, value):
+        if value not in UNIVERSES:
+            raise ValueError("Unknown universe")
+        return value
+
+    @field_validator("body")
+    @classmethod
+    def body_not_blank(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("Message cannot be blank")
+        return value
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "simulation": True}
+
+
+@app.get("/universes")
+def universes():
+    return list(UNIVERSES)
+
+
+import json
+import random
+import networkx as nx
+from sklearn.ensemble import IsolationForest
+from fastapi.staticfiles import StaticFiles
+
+rng = random.Random(42)
+model = IsolationForest(random_state=42, contamination=.01).fit(
+    [[rng.uniform(10,60),rng.uniform(0,4)] for _ in range(1500)])
+edges = [(0,1,18),(1,2,22),(0,3,42),(3,2,38),(3,4,30),(4,2,35)]
+modes = ['Normal','Interference','Link down','Blackout']
+
+def network(mode):
+    graph = nx.Graph()
+    graph.add_nodes_from(UNIVERSES)
+    links = []
+    for i,(a,b,ms) in enumerate(edges):
+        online = not (i==0 and mode=='Link down' or a==0 and mode=='Blackout')
+        loss = 1
+        if i==0 and mode=='Interference':
+            ms,loss = 29,8
+        bad = bool(online and model.predict([[ms,loss]])[0]<0)
+        cost = ms+2*loss+100*bad
+        if online:
+            graph.add_edge(UNIVERSES[a],UNIVERSES[b],weight=cost)
+        links.append(dict(a=a,b=b,ms=ms,loss=loss,online=online,bad=bad,cost=cost))
+    return graph,links
+
+states = {m:network(m) for m in modes}
+
+def attempt(db,row,mode):
+    try:
+        route = nx.shortest_path(states[mode][0],row['source'],row['destination'],weight='weight')
+    except nx.NetworkXNoPath:
+        route = []
+    db.execute('UPDATE messages SET status=?,route=?,attempts=attempts+1 WHERE id=?',
+               ('received' if route else 'queued',json.dumps(route),row['id']))
+
+def current(db):
+    return db.execute('SELECT mode FROM simulation').fetchone()[0]
+
+def unpack(row):
+    return dict(dict(row),route=json.loads(row['route']))
+
+@app.post('/network/{mode}')
+def change(mode:str):
+    if mode not in states:
+        raise HTTPException(422,'Unknown mode')
+    with connect() as db:
+        db.execute('UPDATE simulation SET mode=?',(mode,))
+        for row in db.execute("""SELECT * FROM messages WHERE status='queued'
+          ORDER BY CASE priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 ELSE 2 END, created_at""").fetchall():
+            attempt(db,row,mode)
+    return {'mode':mode}
+
+@app.get('/network')
+def snapshot():
+    with connect() as db:
+        mode=current(db)
+        return dict(mode=mode,links=states[mode][1],messages=[unpack(r) for r in db.execute('SELECT * FROM messages ORDER BY created_at DESC')])
+
+@app.post('/messages',status_code=201)
+def send_message(message:MessageCreate):
+    if message.source==message.destination:
+        raise HTTPException(422,'Choose different endpoints')
+    mid=str(uuid4())
+    with connect() as db:
+        db.execute("""INSERT INTO messages(id,source,destination,priority,body,status,created_at)
+          VALUES(?,?,?,?,?,'queued',?)""",(mid,message.source,message.destination,message.priority,message.body,now()))
+        attempt(db,dict(message.model_dump(),id=mid),current(db))
+        return unpack(db.execute('SELECT * FROM messages WHERE id=?',(mid,)).fetchone())
+
+@app.get('/messages')
+def messages(destination:str|None=None):
+    if destination and destination not in UNIVERSES:
+        raise HTTPException(422,'Unknown destination')
+    return [m for m in snapshot()['messages'] if destination is None or
+            (m['destination']==destination and m['status']!='queued')]
+
+@app.post('/messages/{mid}/acknowledge')
+def acknowledge(mid:str):
+    with connect() as db:
+        db.execute("""UPDATE messages SET status='delivered', acknowledged_at=COALESCE(acknowledged_at,?)
+            WHERE id=? AND status!='queued'""",(now(),mid))
+        row=db.execute('SELECT * FROM messages WHERE id=?',(mid,)).fetchone()
+        if not row: raise HTTPException(404,'Unknown message')
+        if row['status']=='queued': raise HTTPException(409,'Still queued')
+        return unpack(row)
+
+web=Path(__file__).resolve().parents[1]/'mobile/build/web'
+if web.exists():
+    app.mount('/',StaticFiles(directory=web,html=True))

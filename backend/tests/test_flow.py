@@ -1,0 +1,40 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+TEMP = tempfile.TemporaryDirectory()
+os.environ["WAKANDA_DB"] = str(Path(TEMP.name) / "test.db")
+from main import app  # noqa: E402
+
+
+class MessageFlowTest(unittest.TestCase):
+    def test_send_receive_acknowledge_and_persist(self):
+        with TestClient(app) as client:
+            response = client.post("/messages", json={"source": "Wakanda", "destination": "Sanctuary", "priority": "critical", "body": "Medical supplies needed"})
+            self.assertEqual(response.status_code, 201)
+            message = response.json()
+            self.assertEqual(message["status"], "received")
+            self.assertEqual(len(client.get("/messages", params={"destination": "Sanctuary"}).json()), 1)
+            self.assertEqual(client.get("/messages", params={"destination": "Asgard"}).json(), [])
+            ack = client.post(f"/messages/{message['id']}/acknowledge").json()
+            self.assertEqual(ack["status"], "delivered")
+            self.assertEqual(client.post(f"/messages/{message['id']}/acknowledge").json()["acknowledged_at"], ack["acknowledged_at"])
+        with TestClient(app) as client:
+            self.assertEqual(client.get("/messages").json()[0]["status"], "delivered")
+
+    def test_validation_and_missing_message(self):
+        with TestClient(app) as client:
+            for payload in [
+                {"source": "Wakanda", "destination": "Wakanda", "body": "hello"},
+                {"source": "Wakanda", "destination": "Sanctuary", "body": "   "},
+                {"source": "Unknown", "destination": "Sanctuary", "body": "hello"},
+            ]:
+                self.assertEqual(client.post("/messages", json=payload).status_code, 422)
+            self.assertEqual(client.post("/messages/missing/acknowledge").status_code, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()
