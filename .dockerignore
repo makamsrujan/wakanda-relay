@@ -1,0 +1,7 @@
+.git
+.deps
+.flutter-sdk
+**/.relay
+**/*.db
+**/build
+**/.dart_tool

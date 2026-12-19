@@ -52,7 +52,7 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="Wakanda Relay", version="0.1.0", lifespan=lifespan)
-import base64, secrets
+import base64, secrets, hashlib
 from cryptography.fernet import Fernet
 from fastapi.responses import Response
 
@@ -65,15 +65,18 @@ def secret(name,generate):
             f.write(generate())
     return file.read_bytes()
 
-cipher=Fernet(secret('key',Fernet.generate_key))
-password=secret('password',lambda:secrets.token_urlsafe(18).encode()).decode()
+key_material=os.environ.get('WAKANDA_ENCRYPTION_SECRET')
+cipher=Fernet(base64.urlsafe_b64encode(hashlib.sha256(key_material.encode()).digest()) if key_material else secret('key',Fernet.generate_key))
+password=os.environ.get('WAKANDA_PASSWORD') or secret('password',lambda:secrets.token_urlsafe(18).encode()).decode()
 expected='Basic '+base64.b64encode(('operator:'+password).encode()).decode()
 
 @app.middleware('http')
 async def guard(request,call_next):
+    if request.url.path == '/health':
+        return await call_next(request)
     if not secrets.compare_digest(request.headers.get('authorization','').encode(),expected.encode()):
         return Response(status_code=401,headers={'WWW-Authenticate':'Basic realm="Wakanda Relay"'})
-    if request.method=='POST' and request.headers.get('origin',str(request.base_url).rstrip('/'))!=str(request.base_url).rstrip('/'):
+    if request.method=='POST' and request.headers.get('origin',str(request.base_url).rstrip('/')) != os.environ.get('WAKANDA_PUBLIC_ORIGIN',str(request.base_url).rstrip('/')):
         return Response(status_code=403)
     response=await call_next(request)
     response.headers['Cache-Control']='no-store'
