@@ -1,41 +1,17 @@
-# Wakanda Relay — milestone 1
+# Wakanda Relay
 
-A simulated emergency messaging prototype. Send a message using Flutter, store it in FastAPI/SQLite, view it in the destination inbox, and acknowledge it. Arrival is simulated immediately. Routing, network failure, queueing, analytics, and ML are future milestones.
+Run `./run.sh` from this checkout and open http://127.0.0.1:8000 in Chrome. A fresh clone needs Flutter on PATH and Python with `python3 -m pip install -r backend/requirements.txt`. The script builds the Flutter web client and serves it alongside FastAPI. Use a narrow window for mobile view. Use synthetic messages only. This local simulation has no authentication or encrypted transport.
 
-## Backend
+## Five-minute demo
 
-Python 3.10+ required (3.11 or 3.12 recommended).
+1. Select Normal. Send the prepared message from Wakanda to Sanctuary. Show the route through Stark and acknowledge in the inbox.
+2. Select Interference. Show the ML alert. Send a second message and show the switch to Nexus.
+3. Select Link down to remove the first edge entirely. Blackout cuts both exits from Wakanda. Send another critical message and point to its queued status.
+4. Select Normal. Recovery retries the queue in priority order. Find the recovered message with two attempts and acknowledge it. Reload to demonstrate persistence.
+5. Reserve the last minute for the actual event twist.
 
-```sh
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn main:app --reload --host 127.0.0.1 --port 8000
-```
+## How it works
 
-Visit http://127.0.0.1:8000/docs for the API. SQLite stores data in `backend/wakanda.db`; set `WAKANDA_DB` to change its location.
+Six simulated links connect five nodes. Isolation Forest learns from 1,500 seeded synthetic latency and loss pairs. NetworkX minimises the sum of latency in ms, twice the loss percentage and a 100-point anomaly penalty per online link. Interference raises the Stark path cost from 44 to 201. Nexus costs 110. Offline edges are excluded. Loss affects scoring only. Reachable messages arrive immediately. Acknowledgements are manual. Every browser sees the same SQLite simulation and polls every two seconds.
 
-## Flutter client
-
-Install Flutter and configure the desired platform. Platform folders are intentionally omitted. In the mobile directory run:
-
-```sh
-flutter create --project-name wakanda_relay --platforms=web,android,ios .
-flutter pub get
-flutter run -d chrome --dart-define=API_URL=http://localhost:8000
-```
-
-For Android emulator use `--dart-define=API_URL=http://10.0.2.2:8000`. Android development builds may need internet permission and a debug-only cleartext HTTP allowance. For a physical device, bind the server to `0.0.0.0` and use the computer's reachable LAN address. This is an unauthenticated, permissive-CORS development prototype; use synthetic data on a trusted network. Add authentication, restricted CORS and HTTPS before deployment.
-
-## Tests
-
-```sh
-cd backend
-pip install httpx
-python -m unittest discover -s tests -v
-```
-
-## Demo
-
-Select Wakanda → Sanctuary and send a message. The receiver inbox displays it as **received**; press **Acknowledge receipt** to mark it **delivered**. Refresh or restart the server to see it retained in SQLite.
+Run `PYTHONPATH=.deps:backend python3 -m unittest discover -s backend/tests` with httpx installed. Set WAKANDA_DB to a fresh database path for a clean rehearsal. Scenario definitions are in backend/main.py.

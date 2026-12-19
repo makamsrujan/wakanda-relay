@@ -38,3 +38,17 @@ class MessageFlowTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class Routing(unittest.TestCase):
+    def test_scenarios(self):
+        with TestClient(app) as c:
+            for mode,via in [('Normal','Stark'),('Interference','Nexus'),('Link down','Nexus'),('Blackout',None)]:
+                c.post('/network/'+mode)
+                m=c.post('/messages',json=dict(source='Wakanda',destination='Sanctuary',body='SOS')).json()
+                if via:
+                    self.assertEqual(m['route'][1],via)
+                else:
+                    self.assertEqual(m['status'],'queued')
+                    self.assertEqual(c.post('/messages/'+m['id']+'/acknowledge').status_code,409)
+            c.post('/network/Normal')
+            self.assertEqual(c.get('/messages').json()[0]['attempts'],2)

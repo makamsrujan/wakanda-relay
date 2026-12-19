@@ -94,7 +94,7 @@ from fastapi.staticfiles import StaticFiles
 rng = random.Random(42)
 model = IsolationForest(random_state=42, contamination=.01).fit(
     [[rng.uniform(10,60),rng.uniform(0,4)] for _ in range(1500)])
-edges = [(0,1,18),(1,2,22),(0,3,42),(3,2,38),(3,4,30),(4,2,35)]
+edges = [(0,1,18),(1,2,22),(0,3,56),(3,2,50),(3,4,30),(4,2,35)]
 modes = ['Normal','Interference','Link down','Blackout']
 
 def network(mode):
@@ -105,7 +105,7 @@ def network(mode):
         online = not (i==0 and mode=='Link down' or a==0 and mode=='Blackout')
         loss = 1
         if i==0 and mode=='Interference':
-            ms,loss = 29,8
+            ms,loss = 61,8
         bad = bool(online and model.predict([[ms,loss]])[0]<0)
         cost = ms+2*loss+100*bad
         if online:
