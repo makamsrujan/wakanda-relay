@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">Wakanda Relay implementation flowchart</title>
+  <desc id="desc">Architecture flow between Flutter clients, FastAPI, the routing and ML services, SQLite storage, security, and hosting.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#d5a34d"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="760" fill="#090b12"/>
+  <text x="600" y="58" fill="#ffe5a3" font-family="Arial, sans-serif" font-size="34" font-weight="700" text-anchor="middle">Wakanda Relay — Implementation Flowchart</text>
+  <line x1="600" y1="78" x2="600" y2="98" stroke="#886b43" stroke-width="2"/>
+
+  <g font-family="Arial, sans-serif">
+    <rect x="60" y="118" width="260" height="118" rx="14" fill="#111827" stroke="#886b43" stroke-width="2"/>
+    <text x="190" y="154" fill="#ffe9bd" font-size="21" font-weight="700" text-anchor="middle">Flutter / Dart Client</text>
+    <text x="190" y="184" fill="#cbd5e1" font-size="15" text-anchor="middle">Web and Android interfaces</text>
+    <text x="190" y="207" fill="#cbd5e1" font-size="15" text-anchor="middle">Network, Sender, Receiver</text>
+
+    <rect x="470" y="118" width="260" height="118" rx="14" fill="#111827" stroke="#886b43" stroke-width="2"/>
+    <text x="600" y="154" fill="#ffe9bd" font-size="21" font-weight="700" text-anchor="middle">FastAPI Service</text>
+    <text x="600" y="184" fill="#cbd5e1" font-size="15" text-anchor="middle">GET /network  •  POST /messages</text>
+    <text x="600" y="207" fill="#cbd5e1" font-size="15" text-anchor="middle">POST /verify  •  acknowledge</text>
+
+    <rect x="880" y="118" width="260" height="118" rx="14" fill="#111827" stroke="#886b43" stroke-width="2"/>
+    <text x="1010" y="154" fill="#ffe9bd" font-size="21" font-weight="700" text-anchor="middle">Python / Uvicorn</text>
+    <text x="1010" y="184" fill="#cbd5e1" font-size="15" text-anchor="middle">Simulation and API runtime</text>
+    <text x="1010" y="207" fill="#cbd5e1" font-size="15" text-anchor="middle">Static web hosting</text>
+
+    <line x1="320" y1="177" x2="470" y2="177" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="395" y="164" fill="#a8b3c2" font-size="14" text-anchor="middle">HTTPS / JSON</text>
+    <line x1="730" y1="177" x2="880" y2="177" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+
+    <rect x="470" y="300" width="260" height="118" rx="14" fill="#1b2333" stroke="#886b43" stroke-width="2"/>
+    <text x="600" y="336" fill="#ffe9bd" font-size="21" font-weight="700" text-anchor="middle">Telemetry Layer</text>
+    <text x="600" y="366" fill="#cbd5e1" font-size="15" text-anchor="middle">Synthetic links every 2 seconds</text>
+    <text x="600" y="389" fill="#cbd5e1" font-size="15" text-anchor="middle">Latency, loss, availability</text>
+    <line x1="600" y1="236" x2="600" y2="300" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+
+    <rect x="60" y="300" width="260" height="118" rx="14" fill="#1b2333" stroke="#886b43" stroke-width="2"/>
+    <text x="190" y="336" fill="#ffe9bd" font-size="21" font-weight="700" text-anchor="middle">Isolation Forest</text>
+    <text x="190" y="366" fill="#cbd5e1" font-size="15" text-anchor="middle">1,500 seeded normal samples</text>
+    <text x="190" y="389" fill="#cbd5e1" font-size="15" text-anchor="middle">Flag unusual link readings</text>
+    <line x1="470" y1="359" x2="320" y2="359" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+
+    <rect x="880" y="300" width="260" height="118" rx="14" fill="#1b2333" stroke="#886b43" stroke-width="2"/>
+    <text x="1010" y="336" fill="#ffe9bd" font-size="21" font-weight="700" text-anchor="middle">NetworkX Routing</text>
+    <text x="1010" y="366" fill="#cbd5e1" font-size="15" text-anchor="middle">Build available graph</text>
+    <text x="1010" y="389" fill="#cbd5e1" font-size="15" text-anchor="middle">Lowest weighted path</text>
+    <line x1="730" y1="359" x2="880" y2="359" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+
+    <rect x="470" y="486" width="260" height="118" rx="14" fill="#111827" stroke="#886b43" stroke-width="2"/>
+    <text x="600" y="522" fill="#ffe9bd" font-size="21" font-weight="700" text-anchor="middle">Retry and Delivery</text>
+    <text x="600" y="552" fill="#cbd5e1" font-size="15" text-anchor="middle">Route exists → received</text>
+    <text x="600" y="575" fill="#cbd5e1" font-size="15" text-anchor="middle">No route → queued by priority</text>
+
+    <line x1="1010" y1="418" x2="1010" y2="545" stroke="#d5a34d" stroke-width="3"/>
+    <line x1="1010" y1="545" x2="730" y2="545" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+    <line x1="190" y1="418" x2="190" y2="545" stroke="#d5a34d" stroke-width="3"/>
+    <line x1="190" y1="545" x2="470" y2="545" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+
+    <rect x="60" y="622" width="260" height="94" rx="14" fill="#111827" stroke="#886b43" stroke-width="2"/>
+    <text x="190" y="658" fill="#ffe9bd" font-size="20" font-weight="700" text-anchor="middle">SQLite Storage</text>
+    <text x="190" y="688" fill="#cbd5e1" font-size="15" text-anchor="middle">Messages, route, attempts</text>
+    <text x="190" y="706" fill="#cbd5e1" font-size="15" text-anchor="middle">status and acknowledgement</text>
+
+    <rect x="470" y="622" width="260" height="94" rx="14" fill="#111827" stroke="#886b43" stroke-width="2"/>
+    <text x="600" y="658" fill="#ffe9bd" font-size="20" font-weight="700" text-anchor="middle">Fernet Encryption</text>
+    <text x="600" y="688" fill="#cbd5e1" font-size="15" text-anchor="middle">Encrypt message body at rest</text>
+    <text x="600" y="706" fill="#cbd5e1" font-size="15" text-anchor="middle">Verify integrity before delivery</text>
+
+    <rect x="880" y="622" width="260" height="94" rx="14" fill="#111827" stroke="#886b43" stroke-width="2"/>
+    <text x="1010" y="658" fill="#ffe9bd" font-size="20" font-weight="700" text-anchor="middle">Docker + Render</text>
+    <text x="1010" y="688" fill="#cbd5e1" font-size="15" text-anchor="middle">Build Flutter Web</text>
+    <text x="1010" y="706" fill="#cbd5e1" font-size="15" text-anchor="middle">Serve API and web over HTTPS</text>
+
+    <line x1="470" y1="669" x2="320" y2="669" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+    <line x1="730" y1="669" x2="880" y2="669" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+  </g>
+</svg>

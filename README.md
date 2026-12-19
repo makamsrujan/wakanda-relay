@@ -8,6 +8,8 @@ The universes, link conditions and transmission between simulated nodes are fict
 
 ## End-to-end workflow
 
+![Wakanda Relay workflow](docs/images/workflow-flowchart.svg)
+
 1. A visitor opens the Network view. The dashboard polls simulated latency, packet loss and availability approximately every two seconds while connected.
 2. The Sender selects a source, destination, priority and message. The backend assigns an ID, encrypts the message body and stores the record in SQLite.
 3. An Isolation Forest flags unusual simulated link metrics. The graph routing service excludes offline links and applies a penalty to anomalous links before selecting the lowest-cost available route.
@@ -16,6 +18,10 @@ The universes, link conditions and transmission between simulated nodes are fict
 6. The Receiver opens the destination inbox, can verify integrity, and acknowledges the message. Acknowledgement updates the existing record to delivered.
 
 The message ID remains the same during a retry. Message arrival is simulated immediately when a path exists. Acknowledgement is manual, and the two interfaces share a single operator identity.
+
+## Implementation flowchart
+
+![Wakanda Relay implementation flowchart](docs/images/implementation-flowchart.svg)
 
 ## Technology stack
 

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">Wakanda Relay end-to-end workflow</title>
+  <desc id="desc">Message flow from sender to routing, delivery or queueing, retry, receiver verification and acknowledgement.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#d5a34d"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="720" fill="#090b12"/>
+  <text x="600" y="58" fill="#ffe5a3" font-family="Arial, sans-serif" font-size="34" font-weight="700" text-anchor="middle">Wakanda Relay — End-to-End Workflow</text>
+  <line x1="600" y1="78" x2="600" y2="98" stroke="#886b43" stroke-width="2"/>
+
+  <g font-family="Arial, sans-serif">
+    <rect x="62" y="115" width="210" height="82" rx="12" fill="#111827" stroke="#886b43" stroke-width="2"/>
+    <text x="167" y="148" fill="#ffe9bd" font-size="19" font-weight="700" text-anchor="middle">Sender</text>
+    <text x="167" y="177" fill="#cbd5e1" font-size="15" text-anchor="middle">Choose route, priority</text>
+    <text x="167" y="197" fill="#cbd5e1" font-size="15" text-anchor="middle">and message</text>
+
+    <rect x="338" y="115" width="210" height="82" rx="12" fill="#111827" stroke="#886b43" stroke-width="2"/>
+    <text x="443" y="148" fill="#ffe9bd" font-size="19" font-weight="700" text-anchor="middle">FastAPI</text>
+    <text x="443" y="177" fill="#cbd5e1" font-size="15" text-anchor="middle">Assign ID and store</text>
+    <text x="443" y="197" fill="#cbd5e1" font-size="15" text-anchor="middle">encrypted body</text>
+
+    <rect x="614" y="115" width="210" height="82" rx="12" fill="#111827" stroke="#886b43" stroke-width="2"/>
+    <text x="719" y="148" fill="#ffe9bd" font-size="19" font-weight="700" text-anchor="middle">SQLite</text>
+    <text x="719" y="177" fill="#cbd5e1" font-size="15" text-anchor="middle">Persist message, status,</text>
+    <text x="719" y="197" fill="#cbd5e1" font-size="15" text-anchor="middle">route and attempts</text>
+
+    <rect x="890" y="115" width="248" height="82" rx="12" fill="#111827" stroke="#886b43" stroke-width="2"/>
+    <text x="1014" y="148" fill="#ffe9bd" font-size="19" font-weight="700" text-anchor="middle">Network Analysis</text>
+    <text x="1014" y="177" fill="#cbd5e1" font-size="15" text-anchor="middle">Latency + packet loss</text>
+    <text x="1014" y="197" fill="#cbd5e1" font-size="15" text-anchor="middle">Isolation Forest</text>
+
+    <line x1="272" y1="156" x2="338" y2="156" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+    <line x1="548" y1="156" x2="614" y2="156" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+    <line x1="824" y1="156" x2="890" y2="156" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+
+    <rect x="890" y="248" width="248" height="100" rx="12" fill="#1b2333" stroke="#886b43" stroke-width="2"/>
+    <text x="1014" y="282" fill="#ffe9bd" font-size="19" font-weight="700" text-anchor="middle">Routing Decision</text>
+    <text x="1014" y="312" fill="#cbd5e1" font-size="15" text-anchor="middle">Exclude offline links</text>
+    <text x="1014" y="332" fill="#cbd5e1" font-size="15" text-anchor="middle">Add anomalies +100 cost</text>
+
+    <line x1="1014" y1="197" x2="1014" y2="248" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+
+    <rect x="890" y="398" width="248" height="72" rx="12" fill="#1b2333" stroke="#886b43" stroke-width="2"/>
+    <text x="1014" y="427" fill="#ffe9bd" font-size="18" font-weight="700" text-anchor="middle">NetworkX lowest-cost path</text>
+    <text x="1014" y="452" fill="#cbd5e1" font-size="15" text-anchor="middle">cost = latency + 2 × loss + penalty</text>
+    <line x1="1014" y1="348" x2="1014" y2="398" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+
+    <path d="M890,434 L808,434" fill="none" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="849" y="421" fill="#a8b3c2" font-size="14" text-anchor="middle">route exists</text>
+
+    <rect x="598" y="398" width="210" height="72" rx="12" fill="#183127" stroke="#42a877" stroke-width="2"/>
+    <text x="703" y="427" fill="#8fe0b0" font-size="18" font-weight="700" text-anchor="middle">Received</text>
+    <text x="703" y="452" fill="#cbd5e1" font-size="15" text-anchor="middle">Animate route and deliver</text>
+
+    <rect x="598" y="545" width="210" height="72" rx="12" fill="#3a2023" stroke="#a9242d" stroke-width="2"/>
+    <text x="703" y="574" fill="#ffd1d4" font-size="18" font-weight="700" text-anchor="middle">Queued</text>
+    <text x="703" y="599" fill="#cbd5e1" font-size="15" text-anchor="middle">No connected path</text>
+
+    <line x1="703" y1="470" x2="703" y2="545" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="740" y="512" fill="#a8b3c2" font-size="14">no route</text>
+
+    <rect x="338" y="545" width="210" height="72" rx="12" fill="#111827" stroke="#886b43" stroke-width="2"/>
+    <text x="443" y="574" fill="#ffe9bd" font-size="18" font-weight="700" text-anchor="middle">Network Change</text>
+    <text x="443" y="599" fill="#cbd5e1" font-size="15" text-anchor="middle">Critical, high, normal</text>
+    <line x1="598" y1="581" x2="548" y2="581" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+    <path d="M338,581 L274,581 L274,434 L598,434" fill="none" stroke="#d5a34d" stroke-width="3" marker-end="url(#arrow)"/>
+
+    <rect x="338" y="398" width="210" height="72" rx="12" fill="#111827" stroke="#886b43" stroke-width="2"/>
+    <text x="443" y="427" fill="#ffe9bd" font-size="18" font-weight="700" text-anchor="middle">Receiver</text>
+    <text x="443" y="452" fill="#cbd5e1" font-size="15" text-anchor="middle">Verify integrity</text>
+
+    <line x1="598" y1="434" x2="548" y2="434" stroke="#42a877" stroke-width="3" marker-end="url(#arrow)"/>
+
+    <rect x="62" y="398" width="210" height="72" rx="12" fill="#183127" stroke="#42a877" stroke-width="2"/>
+    <text x="167" y="427" fill="#8fe0b0" font-size="18" font-weight="700" text-anchor="middle">Acknowledged</text>
+    <text x="167" y="452" fill="#cbd5e1" font-size="15" text-anchor="middle">Status = delivered</text>
+    <line x1="338" y1="434" x2="272" y2="434" stroke="#42a877" stroke-width="3" marker-end="url(#arrow)"/>
+
+    <text x="600" y="674" fill="#8b98a8" font-size="14" text-anchor="middle">The message ID is preserved across every delivery attempt.</text>
+  </g>
+</svg>
