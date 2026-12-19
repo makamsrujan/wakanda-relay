@@ -35,6 +35,11 @@ async def lifespan(_app):
             priority TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL,
             created_at TEXT NOT NULL, acknowledged_at TEXT
         )""")
+        if db.execute('PRAGMA user_version').fetchone()[0]==0:
+            db.execute('PRAGMA secure_delete=ON')
+            for row in db.execute('SELECT id,body FROM messages').fetchall():
+                db.execute('UPDATE messages SET body=? WHERE id=?',(cipher.encrypt(row['body'].encode()),row['id']))
+            db.execute('PRAGMA user_version=1')
         columns={r[1] for r in db.execute('PRAGMA table_info(messages)')}
         if 'route' not in columns:
             db.execute("ALTER TABLE messages ADD COLUMN route TEXT DEFAULT '[]'")
@@ -45,9 +50,32 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="Wakanda Relay", version="0.1.0", lifespan=lifespan)
-# Development prototype: narrow origins and add authentication before deployment.
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
+import base64, secrets
+from cryptography.fernet import Fernet
+from fastapi.responses import Response
 
+folder=DATABASE.parent/'.relay'
+folder.mkdir(mode=0o700,exist_ok=True)
+def secret(name,generate):
+    file=folder/name
+    if not file.exists():
+        with file.open('xb') as f:
+            f.write(generate())
+    return file.read_bytes()
+
+cipher=Fernet(secret('key',Fernet.generate_key))
+password=secret('password',lambda:secrets.token_urlsafe(18).encode()).decode()
+expected='Basic '+base64.b64encode(('operator:'+password).encode()).decode()
+
+@app.middleware('http')
+async def guard(request,call_next):
+    if not secrets.compare_digest(request.headers.get('authorization','').encode(),expected.encode()):
+        return Response(status_code=401,headers={'WWW-Authenticate':'Basic realm="Wakanda Relay"'})
+    if request.method=='POST' and request.headers.get('origin',str(request.base_url).rstrip('/'))!=str(request.base_url).rstrip('/'):
+        return Response(status_code=403)
+    response=await call_next(request)
+    response.headers['Cache-Control']='no-store'
+    return response
 
 class MessageCreate(BaseModel):
     source: str
@@ -127,7 +155,7 @@ def current(db):
     return db.execute('SELECT mode FROM simulation').fetchone()[0]
 
 def unpack(row):
-    return dict(dict(row),route=json.loads(row['route']))
+    return dict(dict(row),body=cipher.decrypt(row['body']).decode(),route=json.loads(row['route']))
 
 @app.post('/network/{mode}')
 def change(mode:str):
@@ -153,7 +181,7 @@ def send_message(message:MessageCreate):
     mid=str(uuid4())
     with connect() as db:
         db.execute("""INSERT INTO messages(id,source,destination,priority,body,status,created_at)
-          VALUES(?,?,?,?,?,'queued',?)""",(mid,message.source,message.destination,message.priority,message.body,now()))
+          VALUES(?,?,?,?,?,'queued',?)""",(mid,message.source,message.destination,message.priority,cipher.encrypt(message.body.encode()),now()))
         attempt(db,dict(message.model_dump(),id=mid),current(db))
         return unpack(db.execute('SELECT * FROM messages WHERE id=?',(mid,)).fetchone())
 

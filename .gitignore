@@ -2,6 +2,8 @@
 __pycache__/
 *.pyc
 *.db
+.relay/
+*.db-*
 .dart_tool/
 build/
 .flutter-plugins*

@@ -1,6 +1,6 @@
 # Wakanda Relay
 
-Run `./run.sh` from this checkout and open http://127.0.0.1:8000 in Chrome. A fresh clone needs Flutter on PATH and Python with `python3 -m pip install -r backend/requirements.txt`. The script builds the Flutter web client and serves it alongside FastAPI. Use a narrow window for mobile view. Use synthetic messages only. This local simulation has no authentication or encrypted transport.
+Run `./run.sh` from this checkout and open https://127.0.0.1:8443 in Chrome. A fresh clone needs Flutter on PATH and Python with `python3 -m pip install -r backend/requirements.txt`. The script builds the Flutter web client and serves it alongside FastAPI. Use a narrow window for mobile view. Use synthetic messages only. Sign in as operator using backend/.relay/password. The local certificate is self-signed. Message bodies use Fernet encryption. Keep the .relay folder private and retain its key.
 
 ## Five-minute demo
 
