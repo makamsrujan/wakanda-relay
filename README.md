@@ -1,25 +1,80 @@
 # Wakanda Relay
 
-A mobile emergency dispatch simulation. Flutter displays a five-node network. FastAPI calculates a weighted path, records messages in SQLite and retries the queue when the scenario changes.
+Wakanda Relay is an emergency messaging proof of concept for Wakanda Protocol — The Broken Signal. It simulates five interconnected universes and shows how a communication service can detect abnormal links, choose alternative routes, queue messages during a blackout, and retry them when connectivity returns.
 
-## Start a rehearsal
+**Live demo:** https://wakanda-relay.onrender.com. The demo requires the shared operator credentials configured in Render. Do not commit credentials or keys to this repository.
 
-Install Python 3.11+, OpenSSL 3 and Flutter. Install the backend with `python3 -m pip install -r backend/requirements.txt`. Run `./run.sh` and visit https://127.0.0.1:8443. Sign in as **operator** with the generated password in backend/.relay/password. The local certificate is self-signed. Preserve this private directory, including the message encryption key. Set WAKANDA_DB to a fresh database file in backend for an empty inbox.
+The universes, link conditions and transmission between simulated nodes are fictional. The mobile and web clients, backend API, model, routing logic, storage and acknowledgement flow are functional prototype components. This service is not a production emergency network.
 
-## Five-minute presentation
+## End-to-end workflow
 
-1. Show the simulated network. The latency and packet-loss charts follow Wakanda–Stark for the last 30 samples. On a phone switch between Network and Messages. On desktop use the two panels together.
-2. Send a critical dispatch from Wakanda to Sanctuary in Normal mode. Watch the packet pass through Stark. Read the route cost. Open Receiver, run Test integrity and acknowledge. The test changes a copy of the stored ciphertext and confirms Fernet rejects it. The original stays intact.
-3. Choose Interference. Isolation Forest evaluates new synthetic samples every two seconds while connected. Show the anomaly penalty and send a second message through Nexus.
-4. Link down removes Wakanda–Stark. Send again and show the excluded link count. Blackout disconnects Wakanda entirely. Send once, show the queued record, then restore Normal. Show two attempts and acknowledge the recovered message.
-5. Leave time for the event-specific twist.
+1. An operator signs in and opens the Network view. The dashboard polls simulated latency, packet loss and availability approximately every two seconds while connected.
+2. The Sender selects a source, destination, priority and message. The backend assigns an ID, encrypts the message body and stores the record in SQLite.
+3. An Isolation Forest flags unusual simulated link metrics. The graph routing service excludes offline links and applies a penalty to anomalous links before selecting the lowest-cost available route.
+4. If a route exists, the application simulates arrival in the destination inbox and displays the path, decision explanation and attempt count. The animation illustrates that path.
+5. If no route exists, the message remains queued. A change in the simulated network triggers retries, with critical messages processed before high and normal messages.
+6. The Receiver opens the destination inbox, can verify integrity, and acknowledges the message. Acknowledgement updates the existing record to delivered.
 
-## Android
+The message ID remains the same during a retry. Message arrival is simulated immediately when a path exists. Acknowledgement is manual, and the two interfaces share a single operator identity.
 
-Install via `adb install -r wakanda-relay.apk`. Run `adb reverse tcp:8443 tcp:8443` on the connected laptop and enter the operator password on Android. The debug build trusts the demo server's public certificate. For another machine or certificate renewal, replace the PEM in mobile/lib/native.dart with the new **public certificate only**, then run `flutter build apk --debug` in mobile. The private key stays on the server.
+## Technology stack
 
-## Scope and checks
+| Layer | Technology | Role |
+| --- | --- | --- |
+| Mobile and web | Flutter, Dart | Responsive network dashboard, sender and receiver views, route animation, and Android client |
+| API | Python, FastAPI, Uvicorn | Authentication, network simulation, message operations, retry and static web hosting |
+| AI/ML | scikit-learn Isolation Forest | Flags unusual latency and packet-loss observations |
+| Data analytics | Python | Generates simulated telemetry, evaluates link costs and displays charts and delivery counts |
+| Routing | NetworkX | Finds a lowest-cost path through available simulated links |
+| Storage | SQLite | Stores messages, status, attempts and simulation state |
+| Security | HTTPS, HTTP Basic authentication, Fernet | Protects transport and encrypts message bodies at rest |
+| Hosting | Docker and Render | Builds Flutter Web and runs the Python service |
 
-The model trains on 1,500 seeded synthetic latency/loss pairs. NetworkX minimizes latency plus twice loss percentage plus 100 per flagged link. Offline links are excluded. Scores are simulated, not measurements. Delivery is immediate on a reachable path. Acknowledgement is manual. The two views share one operator identity. TLS protects transport and Fernet protects message bodies on disk. Metadata remains readable to the server.
+These components demonstrate the team's registered AI/ML, mobile application development, and data analytics technologies. The prototype does not require or claim a distributed big-data platform.
 
-Run `PYTHONPATH=.deps:backend python3 -m unittest discover -s backend/tests` with httpx installed. Run `python3 tests/browser.py` with Playwright and Chrome installed against an idle local server in Normal mode. This sends four synthetic messages and returns the server to Normal.
+## Network and model
+
+The simulated topology connects Wakanda to Stark and Nexus, Stark to Sanctuary, Nexus to Sanctuary and Asgard, and Asgard to Sanctuary. Live charts show the most recent 30 sampled readings for the Wakanda–Stark link. Readings vary slightly every two seconds and are generated locally by the backend.
+
+The model is trained at startup on 1,500 seeded synthetic normal examples. Normal training readings use latency of 10–60 ms and packet loss of 0–4%. The Interference scenario injects higher readings. Isolation Forest detects unusual metrics; it does not identify the cause of interference or prove an attacker is present. No real-world accuracy figure has been established.
+
+For each online link, the route cost is:
+
+```text
+cost = latency in ms + 2 × packet loss percentage + 100 if anomalous
+```
+
+NetworkX finds the path with the lowest sum. The weights are demonstration parameters, not calibrated real-world measures. The message explanation records the selected cost, number of hops, anomaly penalties and excluded offline links at the time of the attempt.
+
+## Demonstration scenarios
+
+| Mode | What happens | Expected Wakanda → Sanctuary outcome |
+| --- | --- | --- |
+| Normal | All links are online | Route through Stark |
+| Interference | Wakanda–Stark has abnormal synthetic readings | ML penalty makes the route through Nexus preferable |
+| Link down | Wakanda–Stark is offline | Route through Nexus |
+| Blackout | Both links leaving Wakanda are offline | Message queues until a route is restored |
+
+For the blackout demonstration, send a critical message and return the mode to Normal without sending it again. The original message is retried and appears in the receiver inbox with two attempts. Choose **Test integrity** to verify the original and confirm that an intentionally altered copy is rejected. Then select **Acknowledge receipt**.
+
+The Round 3 surprise crisis must be implemented and demonstrated when its actual details are announced.
+
+## Security and limitations
+
+Render terminates HTTPS. The application uses a single operator account and a shared password, not individual accounts or end-to-end encryption. The server can read message content. Fernet provides authenticated encryption for stored message bodies; message metadata is not encrypted. The integrity demonstration alters a temporary copy of ciphertext and leaves the original unchanged.
+
+The free Render instance can sleep after inactivity and can lose SQLite data when it restarts or redeploys. The environment variables `WAKANDA_PASSWORD` and `WAKANDA_ENCRYPTION_SECRET` provide stable credentials and key material for the hosted service. Keep them private and retain the encryption secret for any persistent database. Durable storage requires an appropriate persistent disk or external database and plan. Do not use real emergency or sensitive data in this demonstration.
+
+## Run locally
+
+Requires Python 3.11+, Flutter and OpenSSL. Install backend dependencies with `python3 -m pip install -r backend/requirements.txt`, then run `./run.sh` and open https://127.0.0.1:8443. The local certificate is self-signed. Sign in as `operator` using the generated password in `backend/.relay/password`. Keep `backend/.relay` private and retain its encryption key. Set `WAKANDA_DB` to a fresh path for a clean rehearsal.
+
+The Dockerfile builds Flutter Web and serves it with FastAPI. Render sets `PORT`; its deployment should configure `WAKANDA_PASSWORD` and `WAKANDA_ENCRYPTION_SECRET` as secret environment variables. Configure persistent storage separately if message retention is needed.
+
+## Android prototype
+
+Install the debug APK with `adb install -r wakanda-relay.apk` and use `adb reverse tcp:8443 tcp:8443` to connect the device to the laptop backend. Enter the operator password in the app. The Android build trusts the local demo server's public certificate and defaults to localhost, so the existing APK does not automatically connect to the Render URL. To connect to another backend, configure the URL and trust appropriate certificates, then rebuild and test. The debug APK was tested on an Android 35 emulator; it is not a signed production release.
+
+## Tests
+
+Install `httpx` and run `PYTHONPATH=backend python3 -m unittest discover -s backend/tests -v`. The local Chrome rehearsal is in `tests/browser.py` and requires Playwright, Chrome and a running local service. It sends synthetic messages and restores Normal mode.
