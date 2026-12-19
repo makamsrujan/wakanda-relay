@@ -41,6 +41,8 @@ async def lifespan(_app):
                 db.execute('UPDATE messages SET body=? WHERE id=?',(cipher.encrypt(row['body'].encode()),row['id']))
             db.execute('PRAGMA user_version=1')
         columns={r[1] for r in db.execute('PRAGMA table_info(messages)')}
+        if 'reason' not in columns:
+            db.execute("ALTER TABLE messages ADD COLUMN reason TEXT DEFAULT ''")
         if 'route' not in columns:
             db.execute("ALTER TABLE messages ADD COLUMN route TEXT DEFAULT '[]'")
             db.execute('ALTER TABLE messages ADD COLUMN attempts INTEGER DEFAULT 0')
@@ -125,15 +127,20 @@ model = IsolationForest(random_state=42, contamination=.01).fit(
 edges = [(0,1,18),(1,2,22),(0,3,56),(3,2,50),(3,4,30),(4,2,35)]
 modes = ['Normal','Interference','Link down','Blackout']
 
+import time
+from cryptography.fernet import InvalidToken
+
 def network(mode):
+    sample=random.Random(int(time.time()/2))
     graph = nx.Graph()
     graph.add_nodes_from(UNIVERSES)
     links = []
     for i,(a,b,ms) in enumerate(edges):
         online = not (i==0 and mode=='Link down' or a==0 and mode=='Blackout')
-        loss = 1
+        ms+=sample.randint(-2,2)
+        loss=round(sample.uniform(.6,1.4),1)
         if i==0 and mode=='Interference':
-            ms,loss = 61,8
+            ms,loss = sample.randint(61,64),round(sample.uniform(6,7),1)
         bad = bool(online and model.predict([[ms,loss]])[0]<0)
         cost = ms+2*loss+100*bad
         if online:
@@ -141,13 +148,20 @@ def network(mode):
         links.append(dict(a=a,b=b,ms=ms,loss=loss,online=online,bad=bad,cost=cost))
     return graph,links
 
-states = {m:network(m) for m in modes}
+
 
 def attempt(db,row,mode):
+    graph,links=network(mode)
     try:
-        route = nx.shortest_path(states[mode][0],row['source'],row['destination'],weight='weight')
+        route = nx.shortest_path(graph,row['source'],row['destination'],weight='weight')
     except nx.NetworkXNoPath:
         route = []
+    reason='No connected path. Stored for automatic retry.'
+    if route:
+        cost=nx.path_weight(graph,route,'weight')
+        reason=f'Lowest route cost {cost:.1f} • {len(route)-1} hops. '
+        reason+=f'{sum(l["bad"] for l in links)} ML penalties (+100 each), {sum(not l["online"] for l in links)} offline links excluded.'
+    db.execute('UPDATE messages SET reason=? WHERE id=?',(reason,row['id']))
     db.execute('UPDATE messages SET status=?,route=?,attempts=attempts+1 WHERE id=?',
                ('received' if route else 'queued',json.dumps(route),row['id']))
 
@@ -155,11 +169,30 @@ def current(db):
     return db.execute('SELECT mode FROM simulation').fetchone()[0]
 
 def unpack(row):
-    return dict(dict(row),body=cipher.decrypt(row['body']).decode(),route=json.loads(row['route']))
+    try:
+        body=cipher.decrypt(row['body']).decode()
+        valid=True
+    except InvalidToken:
+        valid=False
+        body='Integrity failure • content blocked'
+    return dict(dict(row),body=body,valid=valid,route=json.loads(row['route']))
+
+@app.post('/verify/{mid}')
+def verify(mid:str):
+    with connect() as db:
+        row=db.execute('SELECT * FROM messages WHERE id=?',(mid,)).fetchone()
+        if not row or not unpack(row)['valid']: raise HTTPException(409,'Invalid message')
+        copy=bytearray(row['body'])
+        copy[24]^=1
+        try:
+            cipher.decrypt(bytes(copy))
+        except InvalidToken:
+            return {'blocked':True}
+        return {'blocked':False}
 
 @app.post('/network/{mode}')
 def change(mode:str):
-    if mode not in states:
+    if mode not in modes:
         raise HTTPException(422,'Unknown mode')
     with connect() as db:
         db.execute('UPDATE simulation SET mode=?',(mode,))
@@ -172,7 +205,7 @@ def change(mode:str):
 def snapshot():
     with connect() as db:
         mode=current(db)
-        return dict(mode=mode,links=states[mode][1],messages=[unpack(r) for r in db.execute('SELECT * FROM messages ORDER BY created_at DESC')])
+        return dict(mode=mode,links=network(mode)[1],messages=[unpack(r) for r in db.execute('SELECT * FROM messages ORDER BY created_at DESC')])
 
 @app.post('/messages',status_code=201)
 def send_message(message:MessageCreate):
@@ -199,6 +232,7 @@ def acknowledge(mid:str):
             WHERE id=? AND status!='queued'""",(now(),mid))
         row=db.execute('SELECT * FROM messages WHERE id=?',(mid,)).fetchone()
         if not row: raise HTTPException(404,'Unknown message')
+        if not unpack(row)['valid']: raise HTTPException(409,'Invalid message')
         if row['status']=='queued': raise HTTPException(409,'Still queued')
         return unpack(row)
 

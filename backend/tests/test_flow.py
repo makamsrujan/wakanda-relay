@@ -36,8 +36,7 @@ class MessageFlowTest(unittest.TestCase):
             self.assertEqual(client.post("/messages/missing/acknowledge").status_code, 404)
 
 
-if __name__ == "__main__":
-    unittest.main()
+
 
 class Routing(unittest.TestCase):
     def test_auth(self):
@@ -58,4 +57,8 @@ class Routing(unittest.TestCase):
                     self.assertEqual(m['status'],'queued')
                     self.assertEqual(c.post('/messages/'+m['id']+'/acknowledge').status_code,409)
             c.post('/network/Normal')
-            self.assertEqual(c.get('/messages').json()[0]['attempts'],2)
+            restored=c.get('/messages').json()[0]
+            self.assertEqual(restored['attempts'],2)
+            self.assertEqual(restored['status'],'received')
+            self.assertTrue(c.post('/verify/'+restored['id']).json()['blocked'])
+            self.assertEqual(c.post('/messages/'+restored['id']+'/acknowledge').json()['status'],'delivered')
